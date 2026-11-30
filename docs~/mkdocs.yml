@@ -67,5 +67,6 @@ nav:
       - C00_Animation Helper: animation-helper.md
       - C01_Face Keeper: face-keeper.md
       - C02_Bone Weight Transfer: bone-weight-transfer.md
+      - C03_Blink Lock For NFT: blink-lock-for-nft.md
   - 困ったときは: troubleshooting.md
   - 更新履歴: changelog.md

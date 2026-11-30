@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.12.0] - 2026-11-30
+
+### Added
+
+- PAT Blink Lock For NFT: while VRChat eye tracking or face tracking is active, stop the FX layers that loop a blink animation at build time, including the FaceEmo blink layer. VRChat's built-in eyelid blink is not changed.
+
 ## [0.11.0] - 2026-11-08
 
 ### Added

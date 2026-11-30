@@ -47,6 +47,7 @@ VCC を使わない場合は、[リリースページ](https://github.com/Poyoto
 - **C00_Animation Helper（PAT Animation Helper）**: 位置・回転・大きさやブレンドシェイプを動かす Radial Puppet と、時間をかけて動くトグルのメニューを作ります。Modular Avatar 1.17.0 以降が必要です。
 - **C01_Face Keeper（PAT Face Keeper）**: 全アニメーションの顔のキーを今の値まで引き上げ、表情で顔の改変が戻るのを防ぎます。一覧と比較プレビューを使えます。NDMF 1.14.0 以降（2.x は未対応）と VRChat SDK - Base 3.5.0 以降が必要です。
 - **C02_Bone Weight Transfer（PAT Bone Weight Transfer）**: ボーンウェイトを別のボーンへ移します。元のメッシュを書き換えず、メッシュのファイルも作りません。NDMF 1.14.0 以降（2.x は未対応）が必要です。
+- **C03_Blink Lock For NFT（PAT Blink Lock For NFT）**: VRChat のアイトラッキングまたはフェイストラッキングが有効な間だけ、FX の自動まばたきアニメーション（FaceEmo の BLINK を含む）をアップロード時に止めます。Descriptor で動く VRChat 標準のまばたきは止めません。NDMF 1.14.0 以降（2.x は未対応）と VRChat SDK - Base 3.5.0 以降が必要です。
 
 ## ライセンス
 
