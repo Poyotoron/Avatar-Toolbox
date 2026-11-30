@@ -27,6 +27,7 @@ Poyo's Avatar Toolbox は、VRChat のアバター改変で使う小さなエデ
 | [C00_Animation Helper](animation-helper.md) | 位置・回転・大きさやブレンドシェイプを動かすメニューを、値から作る | Modular Avatar 1.17.0 以降 |
 | [C01_Face Keeper](face-keeper.md) | アップロードのとき、全アニメーションの顔のキーを今の値まで引き上げる | NDMF 1.14.0 以降（2.x は未対応）、VRChat SDK - Base 3.5.0 以降 |
 | [C02_Bone Weight Transfer](bone-weight-transfer.md) | アップロードのとき、ボーンウェイトを別のボーンへ移す | NDMF 1.14.0 以降（2.x は未対応） |
+| [C03_Blink Lock For NFT](blink-lock-for-nft.md) | VRChat のアイトラ・フェイストラ有効時だけ、アップロード時に自動まばたきを止める | NDMF 1.14.0 以降（2.x は未対応）、VRChat SDK - Base 3.5.0 以降 |
 
 コンポーネントは設定ウィンドウで有効にする必要がありません。アバターの GameObject を選び、Add Component の「Poyo's Avatar Toolbox」から追加します。
 
