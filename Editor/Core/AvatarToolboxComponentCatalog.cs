@@ -66,7 +66,15 @@ namespace Poyo.AvatarToolbox.Editor
                 "05_Bone Weight Collapser の後継です。衣装の Skinned Mesh Renderer に付けます。\n" +
                 "アップロードのとき、指定したボーンのウェイトを別のボーンへ移します。\n" +
                 "袖が指ボーンに引きずられて変形する、といった問題を止めます。メッシュのファイルは作りません。",
-                "NDMF 1.14.0 以降（2.x は未対応）", NdmfAvailable)
+                "NDMF 1.14.0 以降（2.x は未対応）", NdmfAvailable),
+            new AvatarToolboxComponentEntry(
+                "C03", "C03_Blink Lock For NFT", "PAT Blink Lock For NFT",
+                "VRChat のアイトラ・フェイストラ有効時だけ、アップロード時に自動まばたきを止めます",
+                "アバタールートに付けます。\n" +
+                "UserEyeTracking または UserFaceTracking が有効な間、FX の自動まばたきレイヤー（FaceEmo の BLINK を含む）を止めます。\n" +
+                "Descriptor で動く VRChat 標準のまばたきは止めません。元のアニメーションは書き換えません。",
+                "NDMF 1.14.0 以降（2.x は未対応）、VRChat SDK - Base 3.5.0 以降",
+                NdmfAvailable && SdkAvailable)
         };
 
         internal static AvatarToolboxComponentEntry Find(string id)
