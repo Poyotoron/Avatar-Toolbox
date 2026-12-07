@@ -112,6 +112,12 @@ InitTestScene*.unity*
 .codex
 .agents/
 .agents
+.gemini/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.mcp.json
 
 # Docs site build output
 docs~/site/
