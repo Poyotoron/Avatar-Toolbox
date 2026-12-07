@@ -29,6 +29,13 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         }
     }
 
+    internal struct NftBilateralGazeMatch
+    {
+        internal NftGazeDirection Direction;
+        internal float BaseScore;
+        internal bool IsBareEye;
+    }
+
     internal static class NftNameMatcher
     {
         private static readonly Regex CamelBoundary = new Regex(
@@ -43,6 +50,10 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         private static readonly Dictionary<string, string> Synonyms = BuildSynonyms();
         private static readonly Dictionary<string, NftNormalizedName> Cache =
             new Dictionary<string, NftNormalizedName>(StringComparer.Ordinal);
+        private static readonly Dictionary<string, NftBilateralGazeMatch> BilateralGazeCache =
+            new Dictionary<string, NftBilateralGazeMatch>(StringComparer.Ordinal);
+        private static readonly string[] GazeStems =
+            { "eyelook", "looking", "eyes", "gaze", "look", "eye", "視線", "目" };
 
         internal static NftNormalizedName Normalize(string value)
         {
@@ -169,6 +180,160 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 }
             }
             return score;
+        }
+
+        internal static float ScoreBilateralGaze(string shapeName, NftKeyInfo key)
+        {
+            if (key == null || string.IsNullOrEmpty(shapeName))
+            {
+                return 0f;
+            }
+            NftGazeDirection expected = NftKeyCatalog.GetGazeDirection(key);
+            NftBilateralGazeMatch match = MatchBilateralGaze(shapeName);
+            return expected != NftGazeDirection.None && match.Direction == expected ?
+                match.BaseScore : 0f;
+        }
+
+        internal static NftBilateralGazeMatch MatchBilateralGaze(string shapeName)
+        {
+            if (string.IsNullOrEmpty(shapeName))
+            {
+                return default(NftBilateralGazeMatch);
+            }
+            NftBilateralGazeMatch match;
+            if (BilateralGazeCache.TryGetValue(shapeName, out match))
+            {
+                return match;
+            }
+            match = ParseBilateralGaze(shapeName);
+            BilateralGazeCache[shapeName] = match;
+            return match;
+        }
+
+        private static NftBilateralGazeMatch ParseBilateralGaze(string shapeName)
+        {
+            // NOTE: 両眼共通の視線ブレンドシェイプは目の左右ではなく視線方向を表す。look right は EyeLookOutRight と EyeLookInLeft の両方に対応する。
+            string separated = CamelBoundary.Replace(RemovePrefix(shapeName.Trim()), " ");
+            List<string> tokens = new List<string>();
+            foreach (string raw in Splitter.Split(separated))
+            {
+                string token = NormalizeToken(raw);
+                if (token.Length == 0)
+                {
+                    continue;
+                }
+                if (token.Length > 1 && (token[0] == '左' || token[0] == '右'))
+                {
+                    tokens.Add(token.Substring(0, 1));
+                    token = token.Substring(1);
+                }
+                string trailingSide = null;
+                if (token.Length > 1 &&
+                    (token[token.Length - 1] == '左' || token[token.Length - 1] == '右'))
+                {
+                    trailingSide = token.Substring(token.Length - 1);
+                    token = token.Substring(0, token.Length - 1);
+                }
+                AddGazeTokens(token, tokens);
+                if (trailingSide != null)
+                {
+                    tokens.Add(trailingSide);
+                }
+            }
+
+            int directions = 0;
+            NftGazeDirection matchedDirection = NftGazeDirection.None;
+            bool look = false;
+            bool looking = false;
+            bool eye = false;
+            int stems = 0;
+            foreach (string token in tokens)
+            {
+                NftGazeDirection direction = GetDirectionToken(token);
+                if (direction != NftGazeDirection.None)
+                {
+                    directions++;
+                    matchedDirection = direction;
+                }
+                else if (token == "look" || token == "gaze" || token == "視線")
+                {
+                    look = true;
+                    stems++;
+                }
+                else if (token == "looking")
+                {
+                    looking = true;
+                    stems++;
+                }
+                else if (token == "eye" || token == "eyes" || token == "め" ||
+                    token == "目")
+                {
+                    eye = true;
+                    stems++;
+                }
+                else
+                {
+                    return default(NftBilateralGazeMatch);
+                }
+            }
+            if (directions != 1 || stems == 0 || look && looking ||
+                looking && (eye || matchedDirection != NftGazeDirection.Up &&
+                    matchedDirection != NftGazeDirection.Down))
+            {
+                return default(NftBilateralGazeMatch);
+            }
+            return new NftBilateralGazeMatch
+            {
+                Direction = matchedDirection,
+                BaseScore = looking ? 0.80f : 0.95f,
+                IsBareEye = eye && !look && !looking
+            };
+        }
+
+        private static void AddGazeTokens(string token, List<string> tokens)
+        {
+            foreach (string stem in GazeStems)
+            {
+                if (!token.StartsWith(stem, StringComparison.Ordinal) || token.Length == stem.Length)
+                {
+                    continue;
+                }
+                string suffix = token.Substring(stem.Length);
+                if (GetDirectionToken(suffix) == NftGazeDirection.None ||
+                    stem == "looking" && suffix != "up" && suffix != "down")
+                {
+                    continue;
+                }
+                if (stem == "eyelook")
+                {
+                    tokens.Add("eye");
+                    tokens.Add("look");
+                }
+                else
+                {
+                    tokens.Add(stem);
+                }
+                tokens.Add(suffix);
+                return;
+            }
+            tokens.Add(token);
+        }
+
+        private static NftGazeDirection GetDirectionToken(string token)
+        {
+            switch (token)
+            {
+                case "right": case "r": case "rt": case "右": case "みぎ":
+                    return NftGazeDirection.Right;
+                case "left": case "l": case "lt": case "左": case "ひだり":
+                    return NftGazeDirection.Left;
+                case "up": case "上": case "うえ":
+                    return NftGazeDirection.Up;
+                case "down": case "下": case "した":
+                    return NftGazeDirection.Down;
+                default:
+                    return NftGazeDirection.None;
+            }
         }
 
         internal static float ScoreViseme(string shapeName, string slot)

@@ -601,8 +601,10 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         private void DrawRowPairPreset(NftMappingRow row)
         {
             NftKeyInfo key = NftKeyCatalog.Keys[row.Index];
-            NftKeyInfo pair = string.IsNullOrEmpty(key.PairKey) ? null :
-                NftKeyCatalog.Find(key.PairKey);
+            string partnerKeyName = !string.IsNullOrEmpty(row.SharedPartnerKey) ?
+                row.SharedPartnerKey : key.PairKey;
+            NftKeyInfo pair = string.IsNullOrEmpty(partnerKeyName) ? null :
+                NftKeyCatalog.Find(partnerKeyName);
             string shape = string.IsNullOrEmpty(row.PendingName) ?
                 row.CurrentName : row.PendingName;
             bool missing = pair == null || string.IsNullOrEmpty(shape) ||

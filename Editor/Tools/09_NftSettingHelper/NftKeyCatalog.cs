@@ -5,6 +5,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 {
     internal enum NftKeyCategory { Eyes, Brows, Nose, Cheek, Jaw, Lip, Mouth, Tongue, Throat, Other }
     internal enum NftKeySide { None, Left, Right }
+    internal enum NftGazeDirection { None, Left, Right, Up, Down }
 
     internal sealed class NftKeyInfo
     {
@@ -360,6 +361,51 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         {
             NftKeyInfo key;
             return ByName.TryGetValue(name, out key) ? key : null;
+        }
+
+        internal static NftGazeDirection GetGazeDirection(NftKeyInfo key)
+        {
+            if (key == null)
+            {
+                return NftGazeDirection.None;
+            }
+            switch (key.Name)
+            {
+                case "EyeLookOutRight":
+                case "EyeLookInLeft":
+                    return NftGazeDirection.Right;
+                case "EyeLookOutLeft":
+                case "EyeLookInRight":
+                    return NftGazeDirection.Left;
+                case "EyeLookUpRight":
+                case "EyeLookUpLeft":
+                    return NftGazeDirection.Up;
+                case "EyeLookDownRight":
+                case "EyeLookDownLeft":
+                    return NftGazeDirection.Down;
+                default:
+                    return NftGazeDirection.None;
+            }
+        }
+
+        internal static NftKeyInfo GetGazePartner(NftKeyInfo key)
+        {
+            if (key == null)
+            {
+                return null;
+            }
+            switch (key.Name)
+            {
+                case "EyeLookOutRight": return Find("EyeLookInLeft");
+                case "EyeLookInLeft": return Find("EyeLookOutRight");
+                case "EyeLookOutLeft": return Find("EyeLookInRight");
+                case "EyeLookInRight": return Find("EyeLookOutLeft");
+                case "EyeLookUpRight": return Find("EyeLookUpLeft");
+                case "EyeLookUpLeft": return Find("EyeLookUpRight");
+                case "EyeLookDownRight": return Find("EyeLookDownLeft");
+                case "EyeLookDownLeft": return Find("EyeLookDownRight");
+                default: return null;
+            }
         }
 
         private static Dictionary<string, NftKeyInfo> BuildByName()

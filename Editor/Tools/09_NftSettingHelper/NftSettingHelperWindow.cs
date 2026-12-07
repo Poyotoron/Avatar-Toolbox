@@ -1083,6 +1083,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                         row.Checked = true;
                         row.Score = candidate.Score;
                         row.SharedSides = candidate.SharedSides;
+                        row.SharedPartnerKey = candidate.SharedPartnerKey;
                         row.NearZero = candidate.NearZero && !(viseme && row.Index == 0);
                         row.Reverse = candidate.Reverse;
                         row.MeshCount = candidate.Shape.MeshCount;
@@ -1242,7 +1243,8 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 return null;
             }
             NftKeyInfo key = NftKeyCatalog.Keys[row.Index];
-            NftKeyInfo pair = NftKeyCatalog.Find(key.PairKey);
+            NftKeyInfo pair = NftKeyCatalog.Find(!string.IsNullOrEmpty(row.SharedPartnerKey) ?
+                row.SharedPartnerKey : key.PairKey);
             return pair != null && pair.Index < rows.Count ? rows[pair.Index] : null;
         }
 
@@ -1285,6 +1287,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         {
             row.Score = 0f;
             row.SharedSides = false;
+            row.SharedPartnerKey = null;
             row.NearZero = false;
             row.Reverse = false;
             row.MeshCount = 0;

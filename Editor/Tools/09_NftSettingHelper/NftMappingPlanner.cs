@@ -10,6 +10,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         internal NftBlendShapePoolEntry Shape;
         internal float Score;
         internal bool SharedSides;
+        internal string SharedPartnerKey;
         internal bool NearZero;
         internal bool Reverse;
     }
@@ -26,6 +27,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         internal bool Manual;
         internal bool Checked;
         internal bool SharedSides;
+        internal string SharedPartnerKey;
         internal bool NearZero;
         internal bool Reverse;
         internal int MeshCount;
@@ -146,8 +148,8 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 {
                     continue;
                 }
-                if (candidate.SharedSides && (HasDedicated(row) ||
-                    PairHasDedicated(row, rows)))
+                if (candidate.SharedSides && (HasBlockingDedicated(row, candidate, used) ||
+                    PairHasBlockingDedicated(row, candidate, rows, used)))
                 {
                     continue;
                 }
@@ -155,12 +157,15 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 if (candidate.SharedSides)
                 {
                     NftKeyInfo key = NftKeyCatalog.Keys[row.Index];
-                    NftKeyInfo pair = NftKeyCatalog.Find(key.PairKey);
-                    if (pair != null && pair.Index < rows.Count &&
-                        !HasDedicated(rows[pair.Index]) &&
-                        string.IsNullOrEmpty(rows[pair.Index].PendingName))
+                    string partnerKeyName = !string.IsNullOrEmpty(candidate.SharedPartnerKey) ?
+                        candidate.SharedPartnerKey : key.PairKey;
+                    NftKeyInfo partner = NftKeyCatalog.Find(partnerKeyName);
+                    if (partner != null && partner.Index < rows.Count &&
+                        !HasBlockingDedicated(rows[partner.Index], candidate, used) &&
+                        string.IsNullOrEmpty(rows[partner.Index].PendingName))
                     {
-                        Assign(rows[pair.Index], candidate);
+                        Assign(rows[partner.Index], candidate);
+                        rows[partner.Index].SharedPartnerKey = key.Name;
                     }
                 }
                 used.Add(candidate.Shape.Name);
@@ -254,26 +259,49 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             {
                 return null;
             }
+            NftGazeDirection gazeDirection = NftKeyCatalog.GetGazeDirection(key);
+            if (gazeDirection != NftGazeDirection.None)
+            {
+                NftBilateralGazeMatch gazeMatch = NftNameMatcher.MatchBilateralGaze(shape.Name);
+                if (gazeMatch.Direction != NftGazeDirection.None)
+                {
+                    if (gazeMatch.Direction != gazeDirection ||
+                        entry.Side == NftAnalysisSide.Left || entry.Side == NftAnalysisSide.Right ||
+                        gazeMatch.IsBareEye &&
+                        (key.ExpectedDirection.sqrMagnitude <= 0f ||
+                            Vector3.Dot(entry.MeanDirection,
+                                key.ExpectedDirection.normalized) < 0.25f))
+                    {
+                        return null;
+                    }
+                    NftKeyInfo partner = NftKeyCatalog.GetGazePartner(key);
+                    return CreateCandidate(shape, key, gazeMatch.BaseScore, true, partner.Name);
+                }
+            }
             NftNormalizedName normalized = NftNameMatcher.Normalize(shape.Name);
-            if (!key.SideWordIsDirection && key.Side != NftKeySide.None &&
-                normalized.Side != NftKeySide.None && normalized.Side != key.Side)
+            bool standardAllowed = key.SideWordIsDirection ||
+                (key.Side == NftKeySide.None || normalized.Side == NftKeySide.None ||
+                    normalized.Side == key.Side) &&
+                (key.Side != NftKeySide.Left || entry.Side != NftAnalysisSide.Right) &&
+                (key.Side != NftKeySide.Right || entry.Side != NftAnalysisSide.Left);
+            NftMappingCandidate standard = null;
+            if (standardAllowed)
             {
-                return null;
+                float nameScore = NftNameMatcher.ScoreKey(shape.Name, key);
+                bool shared = key.Side != NftKeySide.None &&
+                    normalized.Side == NftKeySide.None && entry.Side == NftAnalysisSide.Both;
+                standard = CreateCandidate(shape, key, nameScore, shared,
+                    shared ? key.PairKey : null);
             }
-            if (!key.SideWordIsDirection && key.Side == NftKeySide.Left &&
-                entry.Side == NftAnalysisSide.Right)
-            {
-                return null;
-            }
-            if (!key.SideWordIsDirection && key.Side == NftKeySide.Right &&
-                entry.Side == NftAnalysisSide.Left)
-            {
-                return null;
-            }
-            float nameScore = NftNameMatcher.ScoreKey(shape.Name, key);
+
+            return standard;
+        }
+
+        private static NftMappingCandidate CreateCandidate(NftBlendShapePoolEntry shape,
+            NftKeyInfo key, float nameScore, bool shared, string sharedPartnerKey)
+        {
+            NftBlendShapeEntry entry = shape.PrimaryEntry;
             float score = nameScore;
-            bool shared = key.Side != NftKeySide.None &&
-                normalized.Side == NftKeySide.None && entry.Side == NftAnalysisSide.Both;
             bool nearZero = entry.IsNearZero;
             bool reverse = key.ExpectedDirection.sqrMagnitude > 0f &&
                 Vector3.Dot(entry.MeanDirection, key.ExpectedDirection.normalized) < -0.3f;
@@ -306,16 +334,19 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 Shape = shape,
                 Score = Mathf.Clamp01(score),
                 SharedSides = shared,
+                SharedPartnerKey = sharedPartnerKey,
                 NearZero = nearZero,
                 Reverse = reverse
             };
         }
 
-        private static bool HasDedicated(NftMappingRow row)
+        private static bool HasBlockingDedicated(NftMappingRow row,
+            NftMappingCandidate candidate, HashSet<string> used)
         {
-            foreach (NftMappingCandidate candidate in row.Candidates)
+            foreach (NftMappingCandidate dedicated in row.Candidates)
             {
-                if (!candidate.SharedSides && candidate.Score >= 0.50f)
+                if (!dedicated.SharedSides && !used.Contains(dedicated.Shape.Name) &&
+                    dedicated.Score >= candidate.Score - 0.05f)
                 {
                     return true;
                 }
@@ -323,13 +354,16 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             return false;
         }
 
-        private static bool PairHasDedicated(NftMappingRow row,
-            List<NftMappingRow> rows)
+        private static bool PairHasBlockingDedicated(NftMappingRow row,
+            NftMappingCandidate candidate,
+            List<NftMappingRow> rows, HashSet<string> used)
         {
             NftKeyInfo key = NftKeyCatalog.Keys[row.Index];
-            NftKeyInfo pair = NftKeyCatalog.Find(key.PairKey);
+            string partnerKeyName = !string.IsNullOrEmpty(candidate.SharedPartnerKey) ?
+                candidate.SharedPartnerKey : key.PairKey;
+            NftKeyInfo pair = NftKeyCatalog.Find(partnerKeyName);
             return pair != null && pair.Index < rows.Count &&
-                HasDedicated(rows[pair.Index]);
+                HasBlockingDedicated(rows[pair.Index], candidate, used);
         }
 
         private static void Assign(NftMappingRow row, NftMappingCandidate candidate)
@@ -337,6 +371,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             row.PendingName = candidate.Shape.Name;
             row.Score = candidate.Score;
             row.SharedSides = candidate.SharedSides;
+            row.SharedPartnerKey = candidate.SharedPartnerKey;
             row.NearZero = candidate.NearZero;
             row.Reverse = candidate.Reverse;
             row.MeshCount = candidate.Shape.MeshCount;

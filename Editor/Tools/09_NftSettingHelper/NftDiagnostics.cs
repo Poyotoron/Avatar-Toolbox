@@ -304,7 +304,10 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 return false;
             }
             NftKeyInfo first = NftKeyCatalog.Find(keys[0]);
-            return first != null && first.PairKey == keys[1];
+            // NOTE: EyeLookOutRight と EyeLookInLeft のような共役の視線ペアは、両眼共通の視線ブレンドシェイプを共有できる。
+            NftKeyInfo gazePartner = NftKeyCatalog.GetGazePartner(first);
+            return first != null && (first.PairKey == keys[1] ||
+                gazePartner != null && gazePartner.Name == keys[1]);
         }
 
         private static bool HasInvalidMesh(SerializedProperty meshes, Transform root)
