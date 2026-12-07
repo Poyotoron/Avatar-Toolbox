@@ -63,6 +63,7 @@ nav:
   - 06_BlendShape Backuper: blendshape-backuper.md
   - 07_Parts Set Adjuster: parts-set-adjuster.md
   - 08_FaceEmo Splitter: face-emo-splitter.md
+  - 09_NFT Setting Helper: nft-setting-helper.md
   - コンポーネント:
       - C00_Animation Helper: animation-helper.md
       - C01_Face Keeper: face-keeper.md

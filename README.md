@@ -33,6 +33,7 @@ VCC を使わない場合は、[リリースページ](https://github.com/Poyoto
 | 06_BlendShape Backuper | ブレンドシェイプの値を保存し、あとで戻す | なし |
 | 07_Parts Set Adjuster | 別のアバター用の髪や小物を、体に合わせて取り付ける | VRChat SDK - Base 3.5.0 以降 |
 | 08_FaceEmo Splitter | FaceEmo の表情を、Prefab Variant ごとに分けて適用する | FaceEmo 1.7.0 以降（2.x は未対応） |
+| 09_NFT Setting Helper | VRChat の Native Face Tracking・Eye Look・LipSync の設定、プレビュー、バックアップを補助する | VRChat SDK - Avatars 3.10.6 以降、VRChat SDK - Base 3.5.0 以降、NDMF 1.14.0 以降（2.x は未対応） |
 
 どのツールも、内容を確かめて「適用」を押したときに変更します。適用した変更はほとんどが Undo で取り消せます。取り消せないもの（作ったファイル、テクスチャの焼き直し、08 の Prefab の書き換え）は、ドキュメントの各ページに書いています。
 
