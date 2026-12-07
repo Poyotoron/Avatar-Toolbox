@@ -15,6 +15,7 @@ Poyo's Avatar Toolbox は、VRChat のアバター改変で使う小さなエデ
 | [06_BlendShape Backuper](blendshape-backuper.md) | ブレンドシェイプの値を保存し、あとで戻す | なし |
 | [07_Parts Set Adjuster](parts-set-adjuster.md) | 別のアバター用の髪や小物を、体に合わせて取り付ける | VRChat SDK - Base 3.5.0 以降 |
 | [08_FaceEmo Splitter](face-emo-splitter.md) | FaceEmo の表情を、Prefab Variant ごとに分けて適用する | FaceEmo 1.7.0 以降（2.x は未対応） |
+| [09_NFT Setting Helper](nft-setting-helper.md) | VRChat の Native Face Tracking・Eye Look・LipSync の設定、プレビュー、バックアップを補助する | VRChat SDK - Avatars 3.10.6 以降、VRChat SDK - Base 3.5.0 以降、NDMF 1.14.0 以降（2.x は未対応） |
 
 入れた直後は、どのツールも無効です。[設定ウィンドウ](settings.md)で有効にします。無効のツールはコンパイルされません。
 

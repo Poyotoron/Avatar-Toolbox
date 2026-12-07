@@ -1,0 +1,27 @@
+{
+    "name": "net.maaaaa.avatar-toolbox.nft-setting-helper.Editor",
+    "rootNamespace": "Poyo.AvatarToolbox.NftSettingHelper.Editor",
+    "references": [
+        "net.maaaaa.avatar-toolbox.Editor",
+        "net.maaaaa.avatar-toolbox.blink-lock-for-nft",
+        "nadena.dev.ndmf.runtime"
+    ],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["VRCSDKBase.dll", "VRCSDK3A.dll"],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "AVATAR_TOOLBOX_TOOL_09",
+        "AVATAR_TOOLBOX_HAS_VRCSDK_NFT",
+        "AVATAR_TOOLBOX_HAS_VRCSDK",
+        "AVATAR_TOOLBOX_HAS_NDMF"
+    ],
+    "versionDefines": [
+        { "name": "com.vrchat.avatars", "expression": "3.10.6", "define": "AVATAR_TOOLBOX_HAS_VRCSDK_NFT" },
+        { "name": "com.vrchat.base", "expression": "3.5.0", "define": "AVATAR_TOOLBOX_HAS_VRCSDK" },
+        { "name": "nadena.dev.ndmf", "expression": "[1.14.0,2.0.0)", "define": "AVATAR_TOOLBOX_HAS_NDMF" }
+    ],
+    "noEngineReferences": false
+}

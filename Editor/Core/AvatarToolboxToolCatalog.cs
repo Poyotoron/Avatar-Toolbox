@@ -74,6 +74,22 @@ namespace Poyo.AvatarToolbox.Editor
 #else
         private static readonly bool VrchatSdkAvailable = false;
 #endif
+#if AVATAR_TOOLBOX_HAS_VRCSDK_NFT
+        private static readonly bool VrchatSdkNftAvailable = true;
+#else
+        private static readonly bool VrchatSdkNftAvailable = false;
+#endif
+#if AVATAR_TOOLBOX_HAS_NDMF
+        private static readonly bool NdmfAvailable = true;
+#else
+        private static readonly bool NdmfAvailable = false;
+#endif
+        private const string NftHelperRequirement =
+            "VRChat SDK - Avatars 3.10.6 以降、NDMF 1.14.0 以降（2.x は未対応）";
+        private static readonly string NftHelperDescription =
+            @"Eye Look・LipSync・Viseme Dampen を含め、VRChat の Native Face Tracking 設定を整えます。
+頂点変位の解析と曖昧一致による Tracking Key / Viseme 提案、Scene ビューでのプレビュー、
+Parameter Behaviors のプリセット追加、設定のバックアップと復元、PAT Blink Lock For NFT の追加に対応します。";
         private const string VrchatSdkRequirement =
             "VRChat SDK - Base 3.5.0 以降";
 #if AVATAR_TOOLBOX_HAS_FACEEMO
@@ -191,6 +207,13 @@ lilToon と Poiyomi のマテリアルに対応します。導入は必須では
                 FaceEmoSplitterDescription,
                 FaceEmoRequirement,
                 FaceEmoAvailable),
+            new AvatarToolboxToolEntry(
+                "09",
+                "09_NFT Setting Helper",
+                "VRChat の Face Tracking 設定・キー割り当て・バックアップを支援します",
+                NftHelperDescription,
+                NftHelperRequirement,
+                VrchatSdkNftAvailable && VrchatSdkAvailable && NdmfAvailable),
         };
 
         internal static AvatarToolboxToolEntry Find(string id)

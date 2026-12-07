@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0] - 2026-12-07
+
+### Added
+
+- 09_NFT Setting Helper: configure VRChat Native Face Tracking, Eye Look, and LipSync settings in one editor window, including one-click Auto Setup (single-step Undo), diagnostic checks with quick fixes, recommended presets, Viseme Dampen setup, automatic face mesh detection, and PAT Blink Lock For NFT integration.
+- 09_NFT Setting Helper: suggest Tracking Key and Viseme blend shape mappings using name normalization and vertex displacement analysis, including shared L/R pairs, multiplier hints, LipSync copy, and non-destructive Scene view previews.
+- 09_NFT Setting Helper: edit Parameter Behaviors with expression validation and built-in presets, and save, compare, and restore Face Tracking, Eye Look, and LipSync backups as assets that remain readable when the tool is disabled.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
