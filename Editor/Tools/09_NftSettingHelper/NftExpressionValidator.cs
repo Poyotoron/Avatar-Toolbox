@@ -21,7 +21,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
     internal static class NftExpressionValidator
     {
-        public const string ValidationNotice = "簡易チェックです。最終確認は VRC Avatar Descriptor のインスペクターで行ってください。";
+        public const string ValidationNotice = "これは編集時の簡易チェックです。最終確認は VRC Avatar Descriptor のインスペクターで行ってください。";
         private const int MaxLength = 1024;
         private const int MaxTokens = 256;
         private const int MaxDepth = 32;
@@ -359,7 +359,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             NftKeyInfo key = NftKeyCatalog.Find(name);
             if (key != null)
             {
-                return all || key.IsBasic ? null : "非基本キーを使うには Use All Tracking Keys が必要です。";
+                return all || key.IsBasic ? null : "非基本キーを使うには「すべてのトラッキングキーを使う」を有効にしてください。";
             }
             if (name.StartsWith("Viseme_", StringComparison.Ordinal))
             {
@@ -370,7 +370,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 }
                 if (lipSync != "VisemeBlendShapeFaceTracking")
                 {
-                    warning = "Viseme を参照するには LipSync の Viseme BlendShape Face Tracking が必要です。";
+                    warning = "Viseme を参照するには LipSync を Viseme BlendShape Face Tracking にしてください。";
                 }
                 return null;
             }

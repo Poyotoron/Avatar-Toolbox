@@ -7,6 +7,97 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 {
     internal static class NftMappingApplier
     {
+        internal static bool AddDefaultSet(SerializedProperty sets)
+        {
+            if (sets == null || sets.arraySize >= 128)
+            {
+                return false;
+            }
+            sets.InsertArrayElementAtIndex(sets.arraySize);
+            SerializedProperty set = sets.GetArrayElementAtIndex(sets.arraySize - 1);
+            set.FindPropertyRelative(NftSdkFields.SetName).stringValue = "PAT NFT";
+            set.FindPropertyRelative(NftSdkFields.SetWeight).floatValue = 1f;
+            Resize(set.FindPropertyRelative(NftSdkFields.SetFaceTrackingNames),
+                NftKeyCatalog.Keys.Length, true);
+            Resize(set.FindPropertyRelative(NftSdkFields.SetFaceTrackingMultipliers),
+                NftKeyCatalog.Keys.Length, true);
+            Resize(set.FindPropertyRelative(NftSdkFields.SetVisemeNames),
+                NftKeyCatalog.VisemeSlots.Length, true);
+            Resize(set.FindPropertyRelative(NftSdkFields.SetVisemeMultipliers),
+                NftKeyCatalog.VisemeSlots.Length, true);
+            return true;
+        }
+
+        internal static int ApplyCheckedEmptyRows(SerializedProperty sets, int setIndex,
+            List<NftMappingRow> rows, bool viseme)
+        {
+            if (sets == null || setIndex < 0 || setIndex >= sets.arraySize)
+            {
+                return 0;
+            }
+            SerializedProperty set = sets.GetArrayElementAtIndex(setIndex);
+            SerializedProperty names = set.FindPropertyRelative(viseme ?
+                NftSdkFields.SetVisemeNames : NftSdkFields.SetFaceTrackingNames);
+            SerializedProperty multipliers = set.FindPropertyRelative(viseme ?
+                NftSdkFields.SetVisemeMultipliers : NftSdkFields.SetFaceTrackingMultipliers);
+            int capacity = viseme ? NftKeyCatalog.VisemeSlots.Length : NftKeyCatalog.Keys.Length;
+            if (names == null || multipliers == null)
+            {
+                return 0;
+            }
+            Resize(names, capacity, false);
+            Resize(multipliers, capacity, false);
+            int applied = 0;
+            foreach (NftMappingRow row in rows)
+            {
+                if (!row.Checked || row.Index < 0 || row.Index >= capacity ||
+                    string.IsNullOrEmpty(row.PendingName))
+                {
+                    continue;
+                }
+                SerializedProperty name = names.GetArrayElementAtIndex(row.Index);
+                if (!string.IsNullOrEmpty(name.stringValue))
+                {
+                    continue;
+                }
+                name.stringValue = row.PendingName;
+                multipliers.GetArrayElementAtIndex(row.Index).floatValue = 1f;
+                applied++;
+            }
+            return applied;
+        }
+
+        internal static int CopyLipSyncToEmpty(SerializedObject serialized,
+            SerializedProperty sets, int setIndex)
+        {
+            if (sets == null || setIndex < 0 || setIndex >= sets.arraySize)
+            {
+                return 0;
+            }
+            SerializedProperty source = serialized.FindProperty(NftSdkFields.VisemeBlendShapes);
+            SerializedProperty set = sets.GetArrayElementAtIndex(setIndex);
+            SerializedProperty names = set.FindPropertyRelative(NftSdkFields.SetVisemeNames);
+            SerializedProperty multipliers = set.FindPropertyRelative(NftSdkFields.SetVisemeMultipliers);
+            if (source == null || names == null || multipliers == null)
+            {
+                return 0;
+            }
+            Resize(names, NftKeyCatalog.VisemeSlots.Length, false);
+            Resize(multipliers, NftKeyCatalog.VisemeSlots.Length, false);
+            int copied = 0;
+            for (int i = 0; i < NftKeyCatalog.VisemeSlots.Length && i < source.arraySize; i++)
+            {
+                SerializedProperty name = names.GetArrayElementAtIndex(i);
+                string value = source.GetArrayElementAtIndex(i).stringValue;
+                if (string.IsNullOrEmpty(name.stringValue) && !string.IsNullOrEmpty(value))
+                {
+                    name.stringValue = value;
+                    multipliers.GetArrayElementAtIndex(i).floatValue = 1f;
+                    copied++;
+                }
+            }
+            return copied;
+        }
         internal static bool AddSet(NftAvatarTarget target)
         {
             SerializedObject serialized = target.SerializedObject;

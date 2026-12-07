@@ -201,12 +201,12 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         {
             if (target == null || EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                return "再生中または対象がないため保存できません。";
+                return "再生中または対象アバターが未選択のため保存できません。";
             }
             string normalized = folder == null ? string.Empty : folder.Trim().Replace('\\', '/').TrimEnd('/');
             if (normalized != "Assets" && !normalized.StartsWith("Assets/", StringComparison.Ordinal))
             {
-                return "保存フォルダは Assets 配下を指定してください。";
+                return "保存先フォルダは Assets 配下を指定してください。";
             }
             if (!string.IsNullOrEmpty(subfolder) &&
                 (subfolder == "." || subfolder == ".." ||

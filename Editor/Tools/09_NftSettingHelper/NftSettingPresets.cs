@@ -7,7 +7,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
     internal sealed class NftSettingPresets
     {
         internal const string IncompleteLipSync =
-            "LipSync は VisemeBlendShapes の 15 スロットがすべて設定されていないため変更しません。";
+            "口パク（VisemeBlendShapes）の 15 項目が揃っていないため、LipSync の方式は変更しません。";
         private const string ApplyUndo = "Apply NFT Preset";
         private const string AlignUndo = "Align NFT Viseme Dampen";
         private string _rememberedBlinkName;
@@ -152,6 +152,24 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             if (index >= 0 && index < renderer.sharedMesh.blendShapeCount)
             {
                 _rememberedBlinkName = renderer.sharedMesh.GetBlendShapeName(index);
+            }
+        }
+
+        internal static void WriteRecommended(NftAvatarTarget target, SerializedObject serialized,
+            bool useAllTrackingKeys)
+        {
+            serialized.FindProperty(NftSdkFields.EnableFaceTracking).boolValue = true;
+            serialized.FindProperty(NftSdkFields.UseAllTrackingKeys).boolValue = useAllTrackingKeys;
+            serialized.FindProperty(NftSdkFields.EnableEyeLook).boolValue = true;
+            NftSdkFields.SetEnumByName(serialized.FindProperty(NftSdkFields.EyeLookEyelidType),
+                "FaceTracking");
+            NftSdkFields.SetEnumByName(serialized.FindProperty(NftSdkFields.EyeLookGazeMode),
+                target.ConfiguredLeftEye != null && target.ConfiguredRightEye != null ?
+                    "Both" : "FaceTracking");
+            if (HasCompleteVisemes(serialized))
+            {
+                NftSdkFields.SetEnumByName(serialized.FindProperty(NftSdkFields.LipSync),
+                    "VisemeBlendShapeFaceTracking");
             }
         }
 

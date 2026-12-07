@@ -49,7 +49,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             }
             serialized.ApplyModifiedProperties();
             Undo.CollapseUndoOperations(group);
-            result.Summary = string.Format("復元完了（適用: {0} 件、飛ばした項目: {1} 件）",
+            result.Summary = string.Format("復元が完了しました（反映: {0} 件、スキップ: {1} 件）。Ctrl+Z で元に戻せます。",
                 result.Applied, result.Skipped);
             return result;
         }

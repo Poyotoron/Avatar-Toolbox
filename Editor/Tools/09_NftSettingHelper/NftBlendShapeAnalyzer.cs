@@ -133,7 +133,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                     SkinnedMeshRenderer renderer = renderers[i];
                     float progress = renderers.Count == 0 ? 1f : (float)i / renderers.Count;
                     if (_displayProgress(
-                        "NFT 解析中", "メッシュのブレンドシェイプを解析しています...", progress))
+                        "ブレンドシェイプを解析中", "顔メッシュのブレンドシェイプの動きを調べています...", progress))
                     {
                         _candidatePool.Clear();
                         _visemeEntries.Clear();
@@ -252,7 +252,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             for (int shape = 0; shape < mesh.blendShapeCount; shape++)
             {
                 if (_displayProgress(
-                    "NFT 解析中", "メッシュのブレンドシェイプを解析しています...",
+                    "ブレンドシェイプを解析中", "顔メッシュのブレンドシェイプの動きを調べています...",
                     mesh.blendShapeCount == 0 ? 1f : (float)shape / mesh.blendShapeCount))
                 {
                     return null;

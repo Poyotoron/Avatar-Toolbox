@@ -52,33 +52,33 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             if (enabled && !hasKeys)
             {
                 Add("D1", MessageType.Warning,
-                    "Face Tracking が有効ですが、キー割り当てが 1 件も設定されていません。");
+                    "Face Tracking が有効ですが、表情キーが 1 件も割り当てられていません。");
             }
             if (lipSync == "VisemeBlendShapeFaceTracking" && !enabled)
             {
                 Add("D2", MessageType.Warning,
-                    "LipSync が Viseme BlendShape Face Tracking ですが、Face Tracking が無効です。");
+                    "LipSync が Face Tracking 連動になっていますが、Face Tracking 本体が無効です。");
             }
             if (dampen != "None" && dampen != "Disabled" && dampen != "Off" &&
                 (!allKeys || lipSync != "VisemeBlendShapeFaceTracking"))
             {
                 Add("D3", MessageType.Warning,
-                    "Viseme Dampen を有効にするには、Use All Tracking Keys と LipSync の Viseme BlendShape Face Tracking の両方が必要です。");
+                    "Viseme Dampen を使うには、「すべてのトラッキングキーを使う」と「LipSync の Face Tracking 連動」の両方が必要です。");
             }
             if (eyelids == "FaceTracking" && (!enabled || !closed))
             {
                 Add("D4", MessageType.Warning,
-                    "Eyelids が Face Tracking ですが、Face Tracking が無効か EyeClosed 系キーが未割り当てです。");
+                    "まぶたが Face Tracking 設定ですが、Face Tracking が無効か EyeClosed 系キーが未割り当てです。");
             }
             if (closed && eyelids == "Blendshapes")
             {
                 Add("D5", MessageType.Info,
-                    "EyeClosed 系キーが割り当て済みです。まばたき干渉を防ぐため Eyelids を Face Tracking にすることをおすすめします。");
+                    "EyeClosed 系キーが割り当て済みです。標準まばたきとの干渉を防ぐため、まぶたの制御を Face Tracking に切り替えることをおすすめします。");
             }
             if (eyelids == "FaceTracking" && gaze == "BoneRotation")
             {
                 Add("D6", MessageType.Warning,
-                    "Eyelids が Face Tracking で Eye Gaze Mode が Bone Rotation のため、まぶたの追従が動かない場合があります。");
+                    "まぶたが Face Tracking で視線が Bone Rotation のため、まぶたが正しく追従しないことがあります。");
             }
             if (lipSync == "VisemeBlendShape" || lipSync == "VisemeBlendShapeFaceTracking")
             {
@@ -87,7 +87,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                     !NftSettingPresets.HasCompleteVisemes(serialized))
                 {
                     Add("D7", MessageType.Warning,
-                        "LipSync の Viseme メッシュまたは 15 スロットの一部に未設定があります。");
+                        "LipSync の Viseme メッシュまたは 15 個の口パク設定に未入力があります。");
                 }
             }
             DiagnoseMappings(target, analyzer);
@@ -96,13 +96,13 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 HasInvalidMesh(target.FaceTrackingMeshes, target.RootGameObject.transform))
             {
                 Add("D10", MessageType.Error,
-                    "Face Tracking メッシュ上限（16 件）超過、セット上限（128 件）超過、または無効なメッシュ参照が含まれています。");
+                    "顔メッシュの上限（16 件）またはセットの上限（128 件）を超えているか、無効なメッシュ参照が含まれています。");
             }
             if ((eyelids == "FaceTracking" || enabled) &&
                 target.RootGameObject.GetComponentInChildren<PATBlinkLockForNFT>(true) == null)
             {
                 Add("D11", MessageType.Info,
-                    "PAT Blink Lock For NFT がアバターに未装着です。FX の自動まばたきレイヤーがある場合は追加をおすすめします。");
+                    "PAT Blink Lock For NFT が未導入です。FX に自動まばたきがある場合は追加をおすすめします。");
             }
             DiagnoseBehaviors(target, allKeys, lipSync);
             if (AdditionalItems != null)
@@ -152,7 +152,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 if (!valid)
                 {
                     Add("D12", MessageType.Error, string.Format(
-                        "Parameter Behavior #{0}: 対象 '{1}' が未設定または見つかりません。",
+                        "動作ルール #{0}: 対象「{1}」が未設定か見つかりません。",
                         i + 1, targetName));
                 }
                 if (NftSdkFields.GetEnumName(behavior.FindPropertyRelative(
@@ -165,7 +165,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                     if (result.Error != null)
                     {
                         Add("D12", MessageType.Error, string.Format(
-                            "Parameter Behavior #{0}: 式エラー（{1}）", i + 1,
+                            "動作ルール #{0}: 式に誤りがあります（{1}）", i + 1,
                             result.Error));
                     }
                 }
@@ -175,7 +175,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             if (NftExpressionValidator.ExceedsTotal(total))
             {
                 Add("D12", MessageType.Error, string.Format(
-                    "Parameter Behaviors: Custom 式の総命令数が 2048 を超えています（{0}）。",
+                    "動作ルール全体: Custom 式の合計命令数が上限 2048 を超えています（現在 {0}）。",
                     total));
             }
         }
@@ -245,7 +245,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                         continue;
                     }
                     Add("D9", MessageType.Warning,
-                        string.Format("セット '{0}' 内で '{1}' が L/R ペア以外の複数キー（{2}）に割り当てられています。",
+                        string.Format("セット「{0}」で「{1}」が左右ペア以外の複数キー（{2}）に重複して割り当てられています。",
                             setName, pair.Key, string.Join("、", pair.Value.ToArray())));
                 }
             }
@@ -264,13 +264,13 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                     if (other != null)
                     {
                         _items.Add(new NftDiagnosticItem("D8", MessageType.Error,
-                            string.Format("割り当て先 '{0}' は Face Tracking メッシュに含まれていません（別メッシュ '{1}' に存在）。",
+                            string.Format("割り当て先「{0}」は顔メッシュ一覧に入っていません（別メッシュ「{1}」に存在）。",
                                 name, other.name), other));
                     }
                     else
                     {
                         Add("D8b", MessageType.Error,
-                            string.Format("割り当て先 '{0}' がアバター内のどのメッシュにも見つかりません。", name));
+                            string.Format("割り当て先「{0}」がアバター内のどのメッシュにも見つかりません。", name));
                     }
                 }
             }
@@ -293,7 +293,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             if (nearZero || !inPool)
             {
                 Add("D8c", MessageType.Warning,
-                    string.Format("割り当て先 '{0}' は頂点変位がほぼゼロのブレンドシェイプです。", name));
+                    string.Format("割り当て先「{0}」は頂点の動きがほとんどないブレンドシェイプです。", name));
             }
         }
 

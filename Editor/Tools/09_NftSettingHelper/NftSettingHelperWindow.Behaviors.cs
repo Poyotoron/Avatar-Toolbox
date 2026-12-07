@@ -8,8 +8,29 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 {
     internal sealed partial class NftSettingHelperWindow
     {
+        private sealed class BehaviorFields
+        {
+            internal SerializedProperty TargetMode;
+            internal SerializedProperty OutputParameter;
+            internal SerializedProperty TargetSet;
+            internal SerializedProperty WeightSet;
+            internal SerializedProperty TargetShape;
+            internal SerializedProperty Combine;
+            internal SerializedProperty Expression;
+            internal SerializedProperty Keys;
+            internal SerializedProperty Names;
+            internal SerializedProperty Inverted;
+        }
         private static readonly string[] BehaviorKeyNames = BuildBehaviorKeyNames();
         private static readonly GUIContent InputInvertedLabel = new GUIContent("反転");
+        private static readonly GUIContent OutputParameterLabel =
+            new GUIContent("出力先パラメーター名");
+        private static readonly GUIContent CustomExpressionLabel = new GUIContent("カスタム式");
+        private static readonly GUIContent MissingCandidateStatus =
+            new GUIContent("候補なし", NftExpressionPresets.MissingCandidate);
+        private static readonly GUIContent RequiresAllKeysStatus =
+            new GUIContent("全キーが必要", NftExpressionPresets.RequiresAllKeys);
+        private static readonly GUIContent FullPresetStatus = new GUIContent("登録上限");
         private static readonly string[] EmptySetOptions = { "（なし）" };
         private static readonly string[] EmptyShapeOptions = { "（選択）" };
         private readonly NftExpressionPresets _expressionPresets = new NftExpressionPresets();
@@ -21,6 +42,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         private NftKeyInfo[] _behaviorPairSecond = new NftKeyInfo[0];
         private string[] _behaviorErrors = new string[0];
         private string[] _behaviorWarnings = new string[0];
+        private BehaviorFields[] _behaviorFields = new BehaviorFields[0];
         private int _behaviorPairIndex;
         private int _behaviorShapeIndex;
         private int _behaviorKeyIndex;
@@ -101,21 +123,34 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             int count = behaviors == null ? 0 : behaviors.arraySize;
             _behaviorErrors = new string[count];
             _behaviorWarnings = new string[count];
-            bool all = _target.SerializedObject.FindProperty(
-                NftSdkFields.UseAllTrackingKeys).boolValue;
-            string lipSync = NftSdkFields.GetEnumName(_target.SerializedObject.FindProperty(
-                NftSdkFields.LipSync));
+            _behaviorFields = new BehaviorFields[count];
+            bool all = _basicFields[1] != null && _basicFields[1].boolValue;
+            string lipSync = NftSdkFields.GetEnumName(_basicFields[5]);
             for (int i = 0; i < count; i++)
             {
                 SerializedProperty behavior = behaviors.GetArrayElementAtIndex(i);
-                if (NftSdkFields.GetEnumName(behavior.FindPropertyRelative(
-                    NftSdkFields.BehaviorCombineMode)) != "Custom")
+                BehaviorFields fields = new BehaviorFields
+                {
+                    TargetMode = behavior.FindPropertyRelative(NftSdkFields.BehaviorTargetMode),
+                    OutputParameter = behavior.FindPropertyRelative(
+                        NftSdkFields.BehaviorOutputParameterName),
+                    TargetSet = behavior.FindPropertyRelative(NftSdkFields.BehaviorTargetBlendSetName),
+                    WeightSet = behavior.FindPropertyRelative(NftSdkFields.BehaviorWeightBlendSetName),
+                    TargetShape = behavior.FindPropertyRelative(
+                        NftSdkFields.BehaviorTargetBlendshapeName),
+                    Combine = behavior.FindPropertyRelative(NftSdkFields.BehaviorCombineMode),
+                    Expression = behavior.FindPropertyRelative(NftSdkFields.BehaviorCustomExpression),
+                    Keys = behavior.FindPropertyRelative(NftSdkFields.BehaviorInputTrackingKeys),
+                    Names = behavior.FindPropertyRelative(NftSdkFields.BehaviorInputTrackingKeyNames),
+                    Inverted = behavior.FindPropertyRelative(NftSdkFields.BehaviorInputInverted)
+                };
+                _behaviorFields[i] = fields;
+                if (NftSdkFields.GetEnumName(fields.Combine) != "Custom")
                 {
                     continue;
                 }
                 NftExpressionResult result = NftExpressionValidator.Validate(
-                    behavior.FindPropertyRelative(
-                        NftSdkFields.BehaviorCustomExpression).stringValue,
+                    fields.Expression.stringValue,
                     all, lipSync);
                 _behaviorErrors[i] = result.Error;
                 _behaviorWarnings[i] = result.Warning;
@@ -124,15 +159,22 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
         private void DrawBehaviorsTab()
         {
+            _behaviorsScroll = EditorGUILayout.BeginScrollView(_behaviorsScroll);
             if (_behaviorList == null)
             {
-                EditorGUILayout.HelpBox("Parameter Behaviors を読み取れません。", MessageType.Error);
+                EditorGUILayout.HelpBox("動作ルールを読み取れません。", MessageType.Error);
+                EditorGUILayout.EndScrollView();
                 return;
             }
             _exitGuiAfterPresetDialog = false;
             _target.SerializedObject.Update();
             EditorGUI.BeginDisabledGroup(IsPreviewing ||
                 EditorApplication.isPlayingOrWillChangePlaymode);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
+            DrawBehaviorPresets();
+            EditorGUILayout.EndVertical();
+            GUILayout.Space(6f);
+            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUI.BeginChangeCheck();
             _behaviorList.DoLayoutList();
             if (EditorGUI.EndChangeCheck())
@@ -142,8 +184,9 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             }
             EditorGUILayout.HelpBox(NftExpressionValidator.ValidationNotice,
                 MessageType.Info);
-            DrawBehaviorPresets();
+            EditorGUILayout.EndVertical();
             EditorGUI.EndDisabledGroup();
+            EditorGUILayout.EndScrollView();
             if (_exitGuiAfterPresetDialog)
             {
                 GUIUtility.ExitGUI();
@@ -152,25 +195,20 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
         private void DrawBehaviorHeader(Rect rect)
         {
-            EditorGUI.LabelField(rect, "Parameter Behaviors");
+            EditorGUI.LabelField(rect, "登録済みの動作ルール（Parameter Behaviors）");
         }
 
         private float BehaviorHeight(int index)
         {
-            if (_target == null || _target.ParameterBehaviors == null ||
-                index >= _target.ParameterBehaviors.arraySize)
+            if (_target == null || index >= _behaviorFields.Length)
             {
                 return EditorGUIUtility.singleLineHeight;
             }
-            SerializedProperty behavior = _target.ParameterBehaviors.GetArrayElementAtIndex(index);
-            SerializedProperty inputs = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputTrackingKeys);
-            string combine = NftSdkFields.GetEnumName(behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorCombineMode));
-            SerializedProperty names = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputTrackingKeyNames);
-            SerializedProperty inverted = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputInverted);
+            BehaviorFields fields = _behaviorFields[index];
+            SerializedProperty inputs = fields.Keys;
+            string combine = NftSdkFields.GetEnumName(fields.Combine);
+            SerializedProperty names = fields.Names;
+            SerializedProperty inverted = fields.Inverted;
             int inputCount = inputs == null || names == null || inverted == null ? 0 :
                 Mathf.Min(inputs.arraySize, Mathf.Min(names.arraySize, inverted.arraySize));
             int lines = 5 + inputCount;
@@ -191,52 +229,40 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
         private void DrawBehaviorElement(Rect rect, int index, bool active, bool focused)
         {
-            if (_target == null || index >= _target.ParameterBehaviors.arraySize)
+            if (_target == null || index >= _behaviorFields.Length)
             {
                 return;
             }
-            SerializedProperty behavior = _target.ParameterBehaviors.GetArrayElementAtIndex(index);
+            BehaviorFields fields = _behaviorFields[index];
             rect.y += 3f;
             rect.height = EditorGUIUtility.singleLineHeight;
-            SerializedProperty targetMode = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorTargetMode);
-            DrawEnumPopup(rect, targetMode, "対象モード");
+            SerializedProperty targetMode = fields.TargetMode;
+            DrawEnumPopup(rect, targetMode, "動作の種類");
             NextBehaviorLine(ref rect);
             string mode = NftSdkFields.GetEnumName(targetMode);
             if (mode == "ForwardToAnimator")
             {
-                EditorGUI.PropertyField(rect, behavior.FindPropertyRelative(
-                    NftSdkFields.BehaviorOutputParameterName));
+                EditorGUI.PropertyField(rect, fields.OutputParameter, OutputParameterLabel);
             }
             else if (mode == "ApplyBlendSetWeight")
             {
-                DrawSetPopup(rect, behavior.FindPropertyRelative(
-                    NftSdkFields.BehaviorTargetBlendSetName), false);
+                DrawSetPopup(rect, fields.TargetSet, false);
             }
             else
             {
-                DrawShapePopup(rect, behavior.FindPropertyRelative(
-                    NftSdkFields.BehaviorTargetBlendshapeName));
+                DrawShapePopup(rect, fields.TargetShape);
             }
             NextBehaviorLine(ref rect);
-            DrawSetPopup(rect, behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorWeightBlendSetName), true);
+            DrawSetPopup(rect, fields.WeightSet, true);
             NextBehaviorLine(ref rect);
-            SerializedProperty combine = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorCombineMode);
-            DrawEnumPopup(rect, combine, "合成モード");
+            SerializedProperty combine = fields.Combine;
+            DrawEnumPopup(rect, combine, "合成方法");
             NextBehaviorLine(ref rect);
-            SerializedProperty keys = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputTrackingKeys);
-            SerializedProperty names = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputTrackingKeyNames);
-            SerializedProperty inverted = behavior.FindPropertyRelative(
-                NftSdkFields.BehaviorInputInverted);
-            DrawBehaviorInputs(ref rect, index, keys, names, inverted);
+            DrawBehaviorInputs(ref rect, index, fields.Keys, fields.Names,
+                fields.Inverted);
             if (NftSdkFields.GetEnumName(combine) == "Custom")
             {
-                EditorGUI.PropertyField(rect, behavior.FindPropertyRelative(
-                    NftSdkFields.BehaviorCustomExpression));
+                EditorGUI.PropertyField(rect, fields.Expression, CustomExpressionLabel);
                 NextBehaviorLine(ref rect);
                 if (index < _behaviorErrors.Length && _behaviorErrors[index] != null)
                 {
@@ -277,9 +303,13 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 Rect invertRect = rect;
                 invertRect.x += rect.width - 95f;
                 invertRect.width = 55f;
-                inverted.GetArrayElementAtIndex(i).boolValue = EditorGUI.ToggleLeft(
-                    invertRect, InputInvertedLabel,
-                    inverted.GetArrayElementAtIndex(i).boolValue);
+                SerializedProperty invertedItem = inverted.GetArrayElementAtIndex(i);
+                bool newInverted = EditorGUI.ToggleLeft(invertRect, InputInvertedLabel,
+                    invertedItem.boolValue);
+                if (newInverted != invertedItem.boolValue)
+                {
+                    invertedItem.boolValue = newInverted;
+                }
                 Rect removeRect = rect;
                 removeRect.x += rect.width - 35f;
                 removeRect.width = 35f;
@@ -348,7 +378,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             {
                 selected = 0;
             }
-            int changed = EditorGUI.Popup(rect, allowEmpty ? "重みのセット" :
+            int changed = EditorGUI.Popup(rect, allowEmpty ? "重み連動セット" :
                 "対象セット", selected, _behaviorSetOptions);
             if (changed != selected)
             {
@@ -368,7 +398,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             {
                 selected = 0;
             }
-            int changed = EditorGUI.Popup(rect, "対象シェイプ", selected,
+            int changed = EditorGUI.Popup(rect, "対象ブレンドシェイプ", selected,
                 _behaviorShapeOptions);
             if (changed != selected)
             {
@@ -443,7 +473,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
         private void DrawBehaviorPresets()
         {
-            EditorGUILayout.LabelField("定番プリセット", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("定番プリセットから追加", EditorStyles.boldLabel);
             if (_behaviorPairFirst.Length > 0)
             {
                 _behaviorPairIndex = EditorGUILayout.Popup("左右のキー",
@@ -457,23 +487,30 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 _behaviorPairSecond[_behaviorPairIndex];
             string shape = _behaviorShapeIndex == 0 ? null :
                 _behaviorShapeOptions[_behaviorShapeIndex];
-            DrawPresetButton("左右まとめ（P1）を作る", NftExpressionPreset.Pair,
-                first, second, shape);
             NftKeyInfo closedLeft = NftKeyCatalog.Find("EyeClosedLeft");
             NftKeyInfo closedRight = NftKeyCatalog.Find("EyeClosedRight");
             string blink = ResolvePresetShape(closedLeft, closedRight, "blink");
-            DrawPresetButton("まばたきの遊び（P2）", NftExpressionPreset.BlinkPlay,
+            DrawPresetButton("まばたきの遊び（P2）",
+                "目を少し細めただけでは閉じないよう遊びを付けます",
+                NftExpressionPreset.BlinkPlay,
                 closedLeft, closedRight, blink);
             DrawPresetButton("笑うと目を閉じすぎない（P3）",
+                "笑顔のときにまばたきの上限を下げ、目の潰れを防ぎます",
                 NftExpressionPreset.SmileLimit, NftKeyCatalog.Find("MouthCornerPullLeft"),
                 NftKeyCatalog.Find("MouthCornerPullRight"), blink);
             NftKeyInfo tongue = NftKeyCatalog.Find("TongueOut");
             string tongueShape = ResolvePresetShape(tongue, null, "tongue");
             DrawPresetButton("舌出しは口を開けたときだけ（P4）",
+                "口を閉じた状態で舌が貫通するのを防ぎます",
                 NftExpressionPreset.TongueGate, tongue, null, tongueShape);
+            DrawPresetButton("左右まとめ（P1）",
+                "左右のキーを 1 つのブレンドシェイプにまとめ、セット側の重複を外します",
+                NftExpressionPreset.Pair, first, second, shape);
             _behaviorKeyIndex = EditorGUILayout.Popup("Animator へ送るキー",
                 _behaviorKeyIndex, BehaviorKeyNames);
-            DrawPresetButton("追加", NftExpressionPreset.Animator,
+            DrawPresetButton("Animator へ送る（P5）",
+                "選んだキーの値を Animator パラメーター（PAT/NFT/<キー名>）へ送ります",
+                NftExpressionPreset.Animator,
                 NftKeyCatalog.Keys[_behaviorKeyIndex], null, null);
         }
 
@@ -483,9 +520,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             if (first != null && _target.BlendshapesSetList != null &&
                 _selectedSet < _target.BlendshapesSetList.arraySize)
             {
-                SerializedProperty names = _target.BlendshapesSetList
-                    .GetArrayElementAtIndex(_selectedSet)
-                    .FindPropertyRelative(NftSdkFields.SetFaceTrackingNames);
+                SerializedProperty names = _selectedTrackingNames;
                 if (names != null && first.Index < names.arraySize)
                 {
                     string mapped = names.GetArrayElementAtIndex(first.Index).stringValue;
@@ -527,7 +562,8 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             return null;
         }
 
-        private void DrawPresetButton(string label, NftExpressionPreset preset,
+        private void DrawPresetButton(string label, string explanation,
+            NftExpressionPreset preset,
             NftKeyInfo first, NftKeyInfo second, string shape)
         {
             bool missing = first == null ||
@@ -541,8 +577,15 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                         !NftKeyCatalog.Find("JawOpen").IsBasic);
             bool full = _target.ParameterBehaviors.arraySize >=
                 NftExpressionPresets.MaxParameterBehaviors;
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(label, GUILayout.Width(220f));
+            EditorGUILayout.LabelField(explanation, EditorStyles.miniLabel);
+            EditorGUILayout.LabelField(missing ? MissingCandidateStatus :
+                requiresAll ? RequiresAllKeysStatus :
+                full ? FullPresetStatus : GUIContent.none,
+                EditorStyles.miniLabel, GUILayout.Width(76f));
             EditorGUI.BeginDisabledGroup(missing || requiresAll || full);
-            if (GUILayout.Button(label))
+            if (GUILayout.Button("追加", GUILayout.Width(72f)))
             {
                 if (_expressionPresets.Add(_target, preset, _selectedSet,
                     first, second, shape))
@@ -552,16 +595,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 _exitGuiAfterPresetDialog = _expressionPresets.LastDialogShown;
             }
             EditorGUI.EndDisabledGroup();
-            if (missing)
-            {
-                EditorGUILayout.HelpBox(NftExpressionPresets.MissingCandidate,
-                    MessageType.Info);
-            }
-            else if (requiresAll)
-            {
-                EditorGUILayout.HelpBox(NftExpressionPresets.RequiresAllKeys,
-                    MessageType.Info);
-            }
+            EditorGUILayout.EndHorizontal();
         }
 
         private void DrawRowPairPreset(NftMappingRow row)
@@ -579,7 +613,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 _target.ParameterBehaviors.arraySize >=
                     NftExpressionPresets.MaxParameterBehaviors;
             EditorGUI.BeginDisabledGroup(missing || requiresAll || full);
-            if (GUILayout.Button("左右まとめ（P1）を作る"))
+            if (GUILayout.Button("左右まとめルールを作成", GUILayout.Width(170f)))
             {
                 if (_expressionPresets.Add(_target, NftExpressionPreset.Pair,
                     _selectedSet, key, pair, shape))
@@ -589,16 +623,6 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 _exitGuiAfterPresetDialog = _expressionPresets.LastDialogShown;
             }
             EditorGUI.EndDisabledGroup();
-            if (missing)
-            {
-                EditorGUILayout.HelpBox(NftExpressionPresets.MissingCandidate,
-                    MessageType.Info);
-            }
-            else if (requiresAll)
-            {
-                EditorGUILayout.HelpBox(NftExpressionPresets.RequiresAllKeys,
-                    MessageType.Info);
-            }
         }
     }
 }

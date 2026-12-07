@@ -7,8 +7,8 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
 
     internal sealed class NftExpressionPresets
     {
-        internal const string MissingCandidate = "必要なシェイプまたはキーが候補に見つかりません。";
-        internal const string RequiresAllKeys = "非基本キーを使うため Use All Tracking Keys を有効にしてください。";
+        internal const string MissingCandidate = "対象となるブレンドシェイプまたはキーが候補に見つかりません。";
+        internal const string RequiresAllKeys = "このプリセットを使うには、「すべてのトラッキングキーを使う」を有効にしてください。";
         internal const int MaxParameterBehaviors = 128;
         internal const int MaxParameterBehaviorInputs = 32;
         private const string UndoName = "Add NFT Parameter Behavior";
@@ -167,21 +167,21 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         {
             if (preset == NftExpressionPreset.Pair)
             {
-                return "左右のキーをまとめる Behavior を追加し、対象セットの割り当てを外します。";
+                return "左右のキーを 1 つにまとめる動作ルールを追加し、対象セット内の左右割り当てを外します。";
             }
             if (preset == NftExpressionPreset.BlinkPlay)
             {
-                return "まばたきの Behavior を追加し、対象セットの同じ形状への割り当てを外します。";
+                return "まばたきに遊びを付ける動作ルールを追加し、対象セット内の同じブレンドシェイプ割り当てを外します。";
             }
             if (preset == NftExpressionPreset.SmileLimit)
             {
-                return "笑顔に合わせてまばたきの上限を調整する Behavior を追加します。";
+                return "笑顔に合わせてまばたきの上限を下げる動作ルールを追加します。";
             }
             if (preset == NftExpressionPreset.TongueGate)
             {
-                return "口の開きに合わせて舌を動かす Behavior を追加し、対象セットの割り当てを外します。";
+                return "口の開きに合わせて舌出しを制限する動作ルールを追加し、対象セット内の TongueOut 割り当てを外します。";
             }
-            return "選択したキーを Animator に送る Behavior を追加します。";
+            return "選んだキーの値を Animator パラメーターへ送る動作ルールを追加します。";
         }
     }
 }

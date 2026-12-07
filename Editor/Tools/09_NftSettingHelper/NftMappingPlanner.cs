@@ -36,6 +36,8 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
         internal string Badge;
         internal string CurrentLabel;
         internal string PendingLabel;
+        internal string StatusSummary;
+        internal bool PickerExpanded;
         internal string MultiplierHint;
         internal string[] PickerNames;
         internal string[] AllPickerNames;
@@ -53,6 +55,25 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 "（未設定）" : CurrentName);
             PendingLabel = string.Format("提案: {0}  ({1:0.00})",
                 string.IsNullOrEmpty(PendingName) ? "（なし）" : PendingName, Score);
+            if (!string.IsNullOrEmpty(CurrentName) && CurrentName == PendingName)
+            {
+                StatusSummary = string.Format("{0}（設定済み）", CurrentName);
+            }
+            else if (Manual && string.IsNullOrEmpty(PendingName))
+            {
+                StatusSummary = string.Format("{0} → （解除）", CurrentName);
+            }
+            else if (!string.IsNullOrEmpty(PendingName))
+            {
+                StatusSummary = string.Format("{0} → {1}{2}",
+                    string.IsNullOrEmpty(CurrentName) ? "未設定" : CurrentName,
+                    PendingName, Manual && Score == 0f ? "（手動選択）" :
+                        string.Format("（一致度 {0:0}%）", Score * 100f));
+            }
+            else
+            {
+                StatusSummary = "未設定（候補なし）";
+            }
             List<string> badges = new List<string>();
             if (SharedSides)
             {
@@ -72,11 +93,11 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
             }
             if (NonStandardFrameWeight)
             {
-                badges.Add("基準ウェイトが 100 以外");
+                badges.Add("最大ウェイトが 100 以外");
             }
             Badge = string.Join("、", badges.ToArray());
             MultiplierHint = HasMultiplierSuggestion ?
-                string.Format("倍率目安: {0:0.##}", SuggestedMultiplier) : string.Empty;
+                string.Format("おすすめ倍率: {0:0.##}", SuggestedMultiplier) : string.Empty;
         }
     }
 

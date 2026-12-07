@@ -9,6 +9,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
     internal sealed class NftBackupDiff
     {
         internal string Path;
+        internal string DisplayPath;
         internal string Saved;
         internal string Current;
         internal int Section;
@@ -60,6 +61,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                     result.Add(new NftBackupDiff
                     {
                         Path = entry.Path,
+                        DisplayPath = FormatPath(entry.Path),
                         Saved = savedValue,
                         Current = currentValue,
                         Section = entry.Section
@@ -67,6 +69,86 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 }
             }
             return result;
+        }
+
+        private static string FormatPath(string path)
+        {
+            int setNumber = 0;
+            string setMarker = NftSdkFields.BlendshapesSetList + ".Array.data[";
+            if (path.StartsWith(setMarker, StringComparison.Ordinal))
+            {
+                int end = path.IndexOf(']', setMarker.Length);
+                if (end > setMarker.Length && int.TryParse(path.Substring(setMarker.Length,
+                    end - setMarker.Length), out int setIndex))
+                {
+                    setNumber = setIndex + 1;
+                }
+            }
+            string marker = ".faceTrackingBlendshapeNames.Array.data[";
+            int markerAt = path.IndexOf(marker, StringComparison.Ordinal);
+            if (markerAt >= 0)
+            {
+                int begin = markerAt + marker.Length;
+                int end = path.IndexOf(']', begin);
+                if (end > begin && int.TryParse(path.Substring(begin, end - begin), out int index) &&
+                    index >= 0 && index < NftKeyCatalog.Keys.Length)
+                {
+                    return string.Format("セット {0} / 表情キー / {1}",
+                        setNumber, NftKeyCatalog.Keys[index].Name);
+                }
+            }
+            marker = ".visemeBlendshapeNames.Array.data[";
+            markerAt = path.IndexOf(marker, StringComparison.Ordinal);
+            if (markerAt >= 0)
+            {
+                int begin = markerAt + marker.Length;
+                int end = path.IndexOf(']', begin);
+                if (end > begin && int.TryParse(path.Substring(begin, end - begin), out int index) &&
+                    index >= 0 && index < NftKeyCatalog.VisemeSlots.Length)
+                {
+                    return string.Format("セット {0} / 口パク / {1}",
+                        setNumber, NftKeyCatalog.VisemeSlots[index]);
+                }
+            }
+            marker = ".faceTrackingBlendshapeMultipliers.Array.data[";
+            markerAt = path.IndexOf(marker, StringComparison.Ordinal);
+            if (markerAt >= 0)
+            {
+                int begin = markerAt + marker.Length;
+                int end = path.IndexOf(']', begin);
+                if (end > begin && int.TryParse(path.Substring(begin, end - begin), out int index) &&
+                    index >= 0 && index < NftKeyCatalog.Keys.Length)
+                {
+                    return string.Format("セット {0} / 表情キー / {1} / 倍率",
+                        setNumber, NftKeyCatalog.Keys[index].Name);
+                }
+            }
+            marker = ".visemeBlendshapeMultipliers.Array.data[";
+            markerAt = path.IndexOf(marker, StringComparison.Ordinal);
+            if (markerAt >= 0)
+            {
+                int begin = markerAt + marker.Length;
+                int end = path.IndexOf(']', begin);
+                if (end > begin && int.TryParse(path.Substring(begin, end - begin), out int index) &&
+                    index >= 0 && index < NftKeyCatalog.VisemeSlots.Length)
+                {
+                    return string.Format("セット {0} / 口パク / {1} / 倍率",
+                        setNumber, NftKeyCatalog.VisemeSlots[index]);
+                }
+            }
+            if (path.StartsWith(NftSdkFields.BlendshapesSetList, StringComparison.Ordinal))
+            {
+                return "セット / " + path.Substring(NftSdkFields.BlendshapesSetList.Length);
+            }
+            if (path.StartsWith(NftSdkFields.EyeLookSettings, StringComparison.Ordinal))
+            {
+                return "視線・まぶた / " + path.Substring(NftSdkFields.EyeLookSettings.Length);
+            }
+            if (path.StartsWith(NftSdkFields.ParameterBehaviors, StringComparison.Ordinal))
+            {
+                return "動作ルール / " + path.Substring(NftSdkFields.ParameterBehaviors.Length);
+            }
+            return path;
         }
 
         private static string FormatSaved(NftBackupProperty entry)
@@ -108,7 +190,7 @@ namespace Poyo.AvatarToolbox.NftSettingHelper.Editor
                 UnityEngine.Mesh mesh = renderer == null ? null : renderer.sharedMesh;
                 int index = entry.intValue;
                 return mesh == null || index < 0 || index >= mesh.blendShapeCount ?
-                    "（形状なし）" : mesh.GetBlendShapeName(index);
+                    "（ブレンドシェイプなし）" : mesh.GetBlendShapeName(index);
             }
             switch (entry.propertyType)
             {
