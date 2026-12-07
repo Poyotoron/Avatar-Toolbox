@@ -29,6 +29,11 @@
             "define": "AVATAR_TOOLBOX_HAS_VRCSDK"
         },
         {
+            "name": "com.vrchat.avatars",
+            "expression": "3.10.6",
+            "define": "AVATAR_TOOLBOX_HAS_VRCSDK_NFT"
+        },
+        {
             "name": "jp.suzuryg.face-emo",
             "expression": "[1.7.0,2.0.0)",
             "define": "AVATAR_TOOLBOX_HAS_FACEEMO"
